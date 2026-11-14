@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:hotswing/src/common/constants/option_constants.dart';
 import 'package:provider/provider.dart';
@@ -30,6 +32,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
     final optionsProvider = context.watch<OptionsProvider>();
+    // 좌측 메뉴 등에서 코트 배치가 바뀌면 코트 수 하한 안내도 함께 갱신되도록 선별 구독
+    final lastOccupiedCourtNumber = context.select<PlayersProvider, int>(
+      (p) => p.lastOccupiedAssignedCourtNumber,
+    );
 
     final baseColors = context.baseColors;
     final colorScheme = context.colorScheme;
@@ -258,18 +264,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     .round()
                                     .toString(),
                                 onChanged: (double value) {
-                                  int newNumberOfSections = value.round();
-                                  context
-                                      .read<OptionsProvider>()
-                                      .setNumberOfSections(newNumberOfSections);
-                                  context
-                                      .read<PlayersProvider>()
-                                      .updateAssignedPlayersListCount(
-                                        newNumberOfSections,
-                                      );
+                                  final options = context
+                                      .read<OptionsProvider>();
+                                  final players = context
+                                      .read<PlayersProvider>();
+                                  // 선수가 배정된 코트가 사라지지 않도록, 선수가 있는 마지막 코트까지만 줄일 수 있습니다.
+                                  final int newNumberOfSections = math.max(
+                                    value.round(),
+                                    players.lastOccupiedAssignedCourtNumber,
+                                  );
+                                  if (newNumberOfSections ==
+                                      options.numberOfSections) {
+                                    return;
+                                  }
+                                  options.setNumberOfSections(
+                                    newNumberOfSections,
+                                  );
+                                  players.updateAssignedPlayersListCount(
+                                    newNumberOfSections,
+                                  );
                                 },
                               ),
                             ),
+                            if (lastOccupiedCourtNumber >
+                                OptionConstants.minNumberOfSections)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4.0),
+                                child: Text(
+                                  '$lastOccupiedCourtNumber번 코트에 선수가 있어 '
+                                  '$lastOccupiedCourtNumber개 미만으로 줄일 수 없습니다',
+                                  style: TextStyle(
+                                    fontSize: iconAndFontSize * 0.7,
+                                    color: baseColors.textSecondary,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),

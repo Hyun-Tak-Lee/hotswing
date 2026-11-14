@@ -7,7 +7,8 @@ import 'package:realm/realm.dart';
 
 /// 선수 데이터 조작 및 비즈니스 로직(그룹 관계 분석, 정렬 등)을 전담하는 도메인 서비스.
 class PlayerService {
-  final PlayerRepository _playerRepository = PlayerRepository.instance;
+  // 그룹 계산·정렬 등 DB를 쓰지 않는 로직만 사용할 때는 Realm을 열지 않도록 지연 초기화합니다.
+  late final PlayerRepository _playerRepository = PlayerRepository.instance;
 
   /// [playerId]를 포함한 [groups] 목록의 플레이어들에게 상호 그룹 참조 관계를 갱신합니다.
   void updateGroupPlayers(
@@ -228,7 +229,9 @@ class PlayerService {
   /// [players]의 동반 그룹 관계를 BFS(너비 우선 탐색)로 분석하여 각 선수의 [GroupInfo] 맵을 계산합니다.
   ///
   /// [customGroupNames]에 등록된 사용자 지정 이름이 있으면 우선 적용하고, 없으면 알파벳("A", "B"...) 라벨을 순차 부여합니다.
-  /// 더 이상 존재하지 않는 유령 그룹명이 감지되면 [onObsoleteNamesFound] 콜백을 실행하여 세션을 정리합니다.
+  /// 라벨은 그룹 간에 겹치지 않으며, 기본 라벨이 다른 그룹의 사용자 지정 이름과 겹치면 다음 알파벳으로 넘어갑니다.
+  /// 더 이상 존재하지 않거나 다른 그룹과 겹치는 그룹명이 감지되면 [customGroupNames]에서 제거하고
+  /// [onObsoleteNamesFound] 콜백을 실행하여 세션을 정리합니다.
   Map<ObjectId, GroupInfo> calculateGroupInfo({
     required Map<ObjectId, Player> players,
     required Map<String, String> customGroupNames,
@@ -285,24 +288,36 @@ class PlayerService {
       return nameA.first.compareTo(nameB.first);
     });
 
+    // 라벨은 그룹을 구분하는 식별자로도 쓰이므로 그룹 간에 겹치지 않도록 부여합니다.
+    // 1차: 사용자 지정 이름 적용 (앞선 그룹과 겹치는 이름은 무효 처리하여 기본 라벨로 대체)
+    final List<String?> labels = List.filled(groupsList.length, null);
+    final Set<String> usedLabels = {};
+    final Set<String> activeGroupKeys = {};
     for (int i = 0; i < groupsList.length; i++) {
-      final groupMembers = groupsList[i];
-      final String groupKey = generateGroupKey(groupMembers.toList());
-
-      final String label =
-          customGroupNames[groupKey] ??
-          (String.fromCharCode(65 + (i % 26)) +
-              (i >= 26 ? '${(i ~/ 26) + 1}' : ''));
-      final color =
-          PlayerConstants.groupPalette[i % PlayerConstants.groupPalette.length];
-      for (final id in groupMembers) {
-        cachedGroupInfo[id] = GroupInfo(label: label, color: color);
+      final String groupKey = generateGroupKey(groupsList[i].toList());
+      final String? customName = customGroupNames[groupKey];
+      if (customName != null && usedLabels.add(customName)) {
+        labels[i] = customName;
+        activeGroupKeys.add(groupKey);
       }
     }
 
-    final Set<String> activeGroupKeys = {};
-    for (final group in groupsList) {
-      activeGroupKeys.add(generateGroupKey(group.toList()));
+    // 2차: 나머지 그룹에 아직 쓰이지 않은 기본 라벨을 순서대로 부여
+    for (int i = 0; i < groupsList.length; i++) {
+      if (labels[i] != null) continue;
+      int labelIndex = i;
+      while (!usedLabels.add(_defaultGroupLabel(labelIndex))) {
+        labelIndex++;
+      }
+      labels[i] = _defaultGroupLabel(labelIndex);
+    }
+
+    for (int i = 0; i < groupsList.length; i++) {
+      final color =
+          PlayerConstants.groupPalette[i % PlayerConstants.groupPalette.length];
+      for (final id in groupsList[i]) {
+        cachedGroupInfo[id] = GroupInfo(label: labels[i]!, color: color);
+      }
     }
 
     bool hasChanges = false;
@@ -361,5 +376,15 @@ class PlayerService {
       }
     });
     return sortedList;
+  }
+
+  // ==========================================
+  // Private Helper Methods
+  // ==========================================
+
+  /// [index]번째 기본 그룹 라벨을 반환합니다. ("A"~"Z", 이후 "A2"~"Z2" ...)
+  String _defaultGroupLabel(int index) {
+    return String.fromCharCode(65 + (index % 26)) +
+        (index >= 26 ? '${(index ~/ 26) + 1}' : '');
   }
 }

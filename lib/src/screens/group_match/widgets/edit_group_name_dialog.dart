@@ -55,6 +55,7 @@ class EditGroupNameDialog extends StatefulWidget {
 class _EditGroupNameDialogState extends State<EditGroupNameDialog> {
   late final TextEditingController _controller;
   bool _canClear = false;
+  String? _errorText;
 
   @override
   void initState() {
@@ -69,29 +70,6 @@ class _EditGroupNameDialogState extends State<EditGroupNameDialog> {
     _controller.removeListener(_onTextChanged);
     _controller.dispose();
     super.dispose();
-  }
-
-  void _onTextChanged() {
-    final hasText = _controller.text.isNotEmpty;
-    if (hasText != _canClear) {
-      setState(() {
-        _canClear = hasText;
-      });
-    }
-  }
-
-  void _handleReset() {
-    context.read<PlayersProvider>().updateGroupName(widget.groupMembers, '');
-    Navigator.of(context).pop();
-  }
-
-  void _handleSave() {
-    final newName = _controller.text.trim();
-    context.read<PlayersProvider>().updateGroupName(
-      widget.groupMembers,
-      newName,
-    );
-    Navigator.of(context).pop();
   }
 
   @override
@@ -160,6 +138,7 @@ class _EditGroupNameDialogState extends State<EditGroupNameDialog> {
                     fontSize: 13.0,
                     color: baseColors.textSecondary,
                   ),
+                  errorText: _errorText,
                   hintText: '예: 청팀, 불꽃, 1조',
                   hintStyle: TextStyle(
                     fontSize: 13.0,
@@ -297,5 +276,39 @@ class _EditGroupNameDialogState extends State<EditGroupNameDialog> {
         ),
       ),
     );
+  }
+
+  // ==========================================
+  // Private Helper Methods
+  // ==========================================
+
+  void _onTextChanged() {
+    final hasText = _controller.text.isNotEmpty;
+    if (hasText != _canClear || _errorText != null) {
+      setState(() {
+        _canClear = hasText;
+        _errorText = null;
+      });
+    }
+  }
+
+  void _handleReset() {
+    context.read<PlayersProvider>().updateGroupName(widget.groupMembers, '');
+    Navigator.of(context).pop();
+  }
+
+  void _handleSave() {
+    final newName = _controller.text.trim();
+    final isUpdated = context.read<PlayersProvider>().updateGroupName(
+      widget.groupMembers,
+      newName,
+    );
+    if (!isUpdated) {
+      setState(() {
+        _errorText = '다른 그룹이 사용 중인 이름입니다';
+      });
+      return;
+    }
+    Navigator.of(context).pop();
   }
 }

@@ -139,6 +139,16 @@ class CourtSlotService {
     return true;
   }
 
+  /// [courts]에서 선수가 한 명이라도 있는 마지막 코트의 번호(1부터 시작)를 반환합니다.
+  ///
+  /// 모든 코트가 비어 있으면 0을 반환합니다.
+  int lastOccupiedCourtNumber(List<List<Player?>> courts) {
+    for (int i = courts.length - 1; i >= 0; i--) {
+      if (courts[i].any((player) => player != null)) return i + 1;
+    }
+    return 0;
+  }
+
   /// 진행 코트 목록의 크기를 [newCount]로 조정합니다.
   ///
   /// 코트 수가 줄어들 경우 제거되는 코트에 있던 선수들을 [unassignedPlayers] 대기열로 복구하며,

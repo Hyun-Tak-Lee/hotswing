@@ -71,6 +71,12 @@ class PlayersProvider with ChangeNotifier {
   /// 대기 코트별 배치된 선수 목록(읽기 전용 2차원 리스트).
   List<List<Player?>> get standbyPlayers => List.unmodifiable(_standbyPlayers);
 
+  /// 선수가 배정된 마지막 진행 코트의 번호(1부터 시작). 진행 코트가 모두 비어 있으면 0.
+  ///
+  /// 진행 코트 수를 이 값 미만으로 줄이면 배정된 선수가 코트에서 밀려나므로, 코트 수 설정의 하한으로 사용합니다.
+  int get lastOccupiedAssignedCourtNumber =>
+      _courtSlotService.lastOccupiedCourtNumber(_assignedPlayers);
+
   /// 코트별 경기 시작 시각 목록(읽기 전용).
   List<DateTime?> get courtStartTimes => List.unmodifiable(_courtStartTimes);
 
@@ -138,12 +144,15 @@ class PlayersProvider with ChangeNotifier {
     return _players[id];
   }
 
-  /// 이름 접두어([name])로 시작하는 선수를 최대 [count]명 검색합니다.
+  /// 이름 접두어([name])로 시작하는 선수 중 현재 세션에 참여하지 않은 선수를 최대 [count]명 검색합니다.
+  ///
+  /// 이미 참여 중인 선수를 다시 불러오면 통계가 초기화되고 대기열에 중복 등록되므로 검색 결과에서 제외합니다.
   List<Player> findPlayersByPrefix(String name, int count) {
-    RealmResults<Player> results = _playerService.findPlayersByPrefix(name);
-    int actualLimit = results.length < count ? results.length : count;
-    List<Player> limitedPlayers = results.take(actualLimit).toList();
-    return limitedPlayers;
+    return _playerService
+        .findPlayersByPrefix(name)
+        .where((player) => !_players.containsKey(player.id))
+        .take(count)
+        .toList();
   }
 
   /// 신규 선수를 생성하여 DB 및 현재 세션에 추가합니다.
@@ -755,21 +764,41 @@ class PlayersProvider with ChangeNotifier {
     return _cachedGroupInfo![playerId];
   }
 
-  /// [memberIds] 그룹 멤버들에 대한 사용자 지정 그룹 이름을 설정합니다.
-  void updateGroupName(List<ObjectId> memberIds, String newName) {
-    if (memberIds.isEmpty) return;
+  /// [memberIds] 그룹이 아닌 다른 그룹이 [name]을 표시 이름으로 사용 중인지 여부를 반환합니다.
+  ///
+  /// 사용자 지정 이름뿐 아니라 자동 부여된 기본 라벨("A", "B"...)도 비교 대상입니다.
+  bool isGroupNameTaken(List<ObjectId> memberIds, String name) {
+    final String trimmedName = name.trim();
+    if (trimmedName.isEmpty) return false;
+
+    final memberIdSet = memberIds.toSet();
+    return _players.keys.any(
+      (id) =>
+          !memberIdSet.contains(id) && getGroupInfo(id)?.label == trimmedName,
+    );
+  }
+
+  /// [memberIds] 그룹 멤버들에 대한 사용자 지정 그룹 이름을 설정합니다. (빈 이름은 기본 라벨로 복원)
+  ///
+  /// 다른 그룹이 이미 사용 중인 이름이면 변경하지 않고 `false`를 반환합니다.
+  bool updateGroupName(List<ObjectId> memberIds, String newName) {
+    if (memberIds.isEmpty) return false;
+
+    final String trimmedName = newName.trim();
+    if (isGroupNameTaken(memberIds, trimmedName)) return false;
 
     final String groupKey = _playerService.generateGroupKey(memberIds);
 
-    if (newName.trim().isEmpty) {
+    if (trimmedName.isEmpty) {
       _customGroupNames.remove(groupKey);
     } else {
-      _customGroupNames[groupKey] = newName.trim();
+      _customGroupNames[groupKey] = trimmedName;
     }
 
     _cachedGroupInfo = null;
     _saveLoadedPlayers();
     notifyListeners();
+    return true;
   }
 
   // ==========================================
