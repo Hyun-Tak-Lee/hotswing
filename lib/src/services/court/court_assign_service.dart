@@ -13,13 +13,15 @@ import 'package:realm/realm.dart';
 /// 점수 계산과 개인전/교류전 선수 선택은 `matching/` 하위 클래스에 위임합니다.
 class CourtAssignService {
   final Options _options;
+  final MatchScoreCalculator _scorer;
+  final MatchCandidateSelector _selector;
   final SoloMatchFinder _soloMatchFinder;
-  final ClubMatchFinder _clubMatchFinder;
 
   CourtAssignService._(
     this._options,
+    this._scorer,
+    this._selector,
     this._soloMatchFinder,
-    this._clubMatchFinder,
   );
 
   /// [Options] 설정을 기반으로 [CourtAssignService] 인스턴스를 생성합니다.
@@ -31,8 +33,9 @@ class CourtAssignService {
     final selector = MatchCandidateSelector(options, sharedRandom);
     return CourtAssignService._(
       options,
+      scorer,
+      selector,
       SoloMatchFinder(scorer, selector, sharedRandom),
-      ClubMatchFinder(scorer, selector),
     );
   }
 
@@ -97,10 +100,9 @@ class CourtAssignService {
         .toList();
 
     // 2. 전체 활성 유저를 대상으로 매칭 시도 및 결과 반환
-    return _clubMatchFinder.findPlayers(
+    return ClubMatchFinder(_scorer, _selector, playerGroupLabels).findPlayers(
       availablePlayers: activePlayers,
       currentPlayersOnCourt: currentPlayersOnCourt,
-      playerGroupLabels: playerGroupLabels,
     );
   }
 
