@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:hotswing/src/models/players/player.dart';
 import 'package:hotswing/src/common/utils/ui/responsive_utils.dart';
-import 'package:hotswing/src/common/widgets/tags/player_skill_rate.dart';
-import 'package:hotswing/src/common/widgets/player_name_and_description.dart';
+import 'package:hotswing/src/common/widgets/player/player_skill_rate.dart';
+import 'package:hotswing/src/common/widgets/player/player_name_and_description.dart';
 import 'package:hotswing/src/enums/player_feature.dart';
 import 'package:hotswing/src/common/theme/app_colors.dart';
 import 'package:provider/provider.dart';
 import 'package:hotswing/src/providers/players_provider.dart';
 import 'package:hotswing/src/providers/options_provider.dart';
+import 'package:hotswing/src/screens/players/widgets/player_list/player_metadata_text.dart';
+import 'package:hotswing/src/screens/players/widgets/player_list/retention_badge.dart';
 
 /// 플레이어 목록 화면에서 개별 플레이어의 상세 정보를 보여주는 리스트 타일 위젯.
 class PlayerListTile extends StatelessWidget {
@@ -97,7 +99,7 @@ class PlayerListTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 // 2층: 게스트(해당 시) · 성별 · 그룹 (가운뎃점 텍스트 방식)
-                _PlayerMetadataText(
+                PlayerMetadataText(
                   player: player,
                   groupInfo: groupInfo,
                   roleLabel: _getRoleLabel(player.role),
@@ -115,7 +117,7 @@ class PlayerListTile extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _RetentionBadge(remainingDays: remainingDays),
+              RetentionBadge(remainingDays: remainingDays),
               const SizedBox(width: 8),
               PlayerSkillRateWidget(
                 skillLevel: skillLevel,
@@ -192,103 +194,5 @@ class PlayerListTile extends StatelessWidget {
     final elapsedDays = today.difference(matchDate).inDays;
     final remainingDays = thresholdDays - elapsedDays;
     return remainingDays < 0 ? 0 : remainingDays;
-  }
-}
-
-/// 플레이어 메타데이터(게스트, 성별, 그룹)를 가운뎃점(·)으로 연결하는 텍스트 위젯.
-class _PlayerMetadataText extends StatelessWidget {
-  final Player player;
-  final dynamic groupInfo;
-  final String roleLabel;
-  final Color roleColor;
-  final String genderLabel;
-  final double fontSize;
-
-  const _PlayerMetadataText({
-    required this.player,
-    required this.groupInfo,
-    required this.roleLabel,
-    required this.roleColor,
-    required this.genderLabel,
-    required this.fontSize,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final courtColors = context.courtColors;
-    final List<Widget> items = [];
-
-    if (player.role == 'guest') {
-      items.add(
-        Text(
-          roleLabel,
-          style: TextStyle(
-            fontSize: fontSize,
-            color: roleColor,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      );
-    }
-
-    items.add(
-      Text(
-        genderLabel,
-        style: TextStyle(
-          fontSize: fontSize,
-          color: courtColors.playerItemGenderText,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-
-    if (groupInfo != null) {
-      items.add(
-        Text(
-          '그룹 ${groupInfo.label}',
-          style: TextStyle(
-            fontSize: fontSize,
-            color: groupInfo.color,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      );
-    }
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 3,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: items,
-    );
-  }
-}
-
-class _RetentionBadge extends StatelessWidget {
-  final int remainingDays;
-
-  const _RetentionBadge({required this.remainingDays});
-
-  @override
-  Widget build(BuildContext context) {
-    final displayDays = remainingDays < 0 ? 0 : remainingDays;
-    final color = context.playerColors.genderTag;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.5), width: 1.0),
-      ),
-      child: Text(
-        'D-$displayDays',
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          color: color,
-        ),
-      ),
-    );
   }
 }

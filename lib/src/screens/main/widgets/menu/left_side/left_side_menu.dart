@@ -3,12 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:hotswing/src/models/players/player.dart';
 import 'package:provider/provider.dart';
 import 'package:realm/realm.dart';
-
-import '../../../../../providers/players_provider.dart';
-import '../../../../../common/widgets/dialogs/add_player/add_player_dialog.dart';
-import '../../../../../common/widgets/dialogs/confirmation_dialog.dart';
-import '../../../../../common/utils/ui/responsive_utils.dart';
-import '../../../../../enums/player_feature.dart';
+import 'package:hotswing/src/providers/players_provider.dart';
+import 'package:hotswing/src/common/widgets/dialogs/add_player/add_player_dialog.dart';
+import 'package:hotswing/src/common/widgets/dialogs/confirmation_dialog.dart';
+import 'package:hotswing/src/common/utils/ui/responsive_utils.dart';
+import 'package:hotswing/src/enums/player_feature.dart';
 import 'package:hotswing/src/screens/main/widgets/menu/left_side/left_side_menu_header.dart';
 import 'package:hotswing/src/screens/main/widgets/menu/left_side/player_list_item_tile.dart';
 

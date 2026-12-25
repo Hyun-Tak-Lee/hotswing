@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:hotswing/src/common/constants/player_constants.dart';
 import 'package:hotswing/src/common/theme/app_colors.dart';
 import 'package:hotswing/src/providers/players_provider.dart';
+import 'package:hotswing/src/screens/group_match/widgets/edit_group_name/edit_group_name_actions.dart';
+import 'package:hotswing/src/screens/group_match/widgets/edit_group_name/group_name_field.dart';
 import 'package:provider/provider.dart';
 import 'package:realm/realm.dart';
 
@@ -75,7 +76,6 @@ class _EditGroupNameDialogState extends State<EditGroupNameDialog> {
   @override
   Widget build(BuildContext context) {
     final baseColors = context.baseColors;
-    final playerColors = context.playerColors;
     final isCustomized = widget.currentLabel != widget.defaultLabel;
 
     return Dialog(
@@ -123,70 +123,12 @@ class _EditGroupNameDialogState extends State<EditGroupNameDialog> {
               const SizedBox(height: 18),
 
               // 3. 이름 입력 TextField
-              TextField(
+              GroupNameField(
                 controller: _controller,
-                autofocus: true,
-                maxLength: PlayerConstants.maxGroupNameLength,
-                style: TextStyle(
-                  fontSize: 15.0,
-                  fontWeight: FontWeight.w600,
-                  color: baseColors.textPrimary,
-                ),
-                decoration: InputDecoration(
-                  labelText: '새 그룹 이름',
-                  labelStyle: TextStyle(
-                    fontSize: 13.0,
-                    color: baseColors.textSecondary,
-                  ),
-                  errorText: _errorText,
-                  hintText: '예: 청팀, 불꽃, 1조',
-                  hintStyle: TextStyle(
-                    fontSize: 13.0,
-                    color: baseColors.textSecondary.withValues(alpha: 0.6),
-                  ),
-                  prefixIcon: Icon(
-                    Icons.label_outline_rounded,
-                    size: 20,
-                    color: widget.groupColor,
-                  ),
-                  suffixIcon: _canClear
-                      ? IconButton(
-                          icon: const Icon(Icons.cancel, size: 18),
-                          color: baseColors.textSecondary,
-                          onPressed: () => _controller.clear(),
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: playerColors.playerInputFill,
-                  counterStyle: TextStyle(
-                    fontSize: 11.0,
-                    color: baseColors.textSecondary,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14.0,
-                    vertical: 12.0,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12.0),
-                    borderSide: BorderSide(
-                      color: baseColors.textSecondary.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12.0),
-                    borderSide: BorderSide(
-                      color: baseColors.textSecondary.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12.0),
-                    borderSide: BorderSide(
-                      color: widget.groupColor,
-                      width: 1.8,
-                    ),
-                  ),
-                ),
-                onSubmitted: (_) => _handleSave(),
+                groupColor: widget.groupColor,
+                canClear: _canClear,
+                errorText: _errorText,
+                onSubmitted: _handleSave,
               ),
               const SizedBox(height: 8),
 
@@ -222,54 +164,9 @@ class _EditGroupNameDialogState extends State<EditGroupNameDialog> {
               ],
 
               // 5. 하단 버튼 (취소 / 저장)
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12.0),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12.0),
-                        ),
-                        side: BorderSide(
-                          color: baseColors.textSecondary.withValues(
-                            alpha: 0.25,
-                          ),
-                        ),
-                      ),
-                      child: Text(
-                        '취소',
-                        style: TextStyle(
-                          fontSize: 14.0,
-                          fontWeight: FontWeight.w600,
-                          color: baseColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _handleSave,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: widget.groupColor,
-                        padding: const EdgeInsets.symmetric(vertical: 12.0),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12.0),
-                        ),
-                      ),
-                      child: const Text(
-                        '저장',
-                        style: TextStyle(
-                          fontSize: 14.0,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              EditGroupNameActions(
+                groupColor: widget.groupColor,
+                onSave: _handleSave,
               ),
             ],
           ),

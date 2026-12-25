@@ -3,11 +3,13 @@ import 'package:hotswing/src/common/constants/player_constants.dart';
 import 'package:hotswing/src/common/constants/skill_constants.dart';
 import 'package:hotswing/src/common/forms/advanced_settings_section.dart';
 import 'package:hotswing/src/common/utils/ui/responsive_utils.dart';
+import 'package:hotswing/src/common/widgets/dialogs/add_player/add_player_dialog_actions.dart';
+import 'package:hotswing/src/common/widgets/dialogs/add_player/add_player_dialog_title.dart';
+import 'package:hotswing/src/common/widgets/dialogs/add_player/form_section_divider.dart';
 import 'package:hotswing/src/common/widgets/dialogs/add_player/player_description_field.dart';
 import 'package:hotswing/src/common/widgets/dialogs/add_player/player_gender_field.dart';
 import 'package:hotswing/src/common/widgets/dialogs/add_player/player_group_field.dart';
 import 'package:hotswing/src/common/widgets/dialogs/add_player/player_name_field.dart';
-import 'package:hotswing/src/common/widgets/dialogs/add_player/player_role_toggles.dart';
 import 'package:hotswing/src/common/widgets/dialogs/add_player/player_skill_level_field.dart';
 import 'package:hotswing/src/common/widgets/dialogs/add_player/player_stats_row.dart';
 import 'package:hotswing/src/enums/player_feature.dart';
@@ -90,8 +92,6 @@ class _AddPlayerDialogState extends State<AddPlayerDialog> {
     final baseColors = context.baseColors;
     final playerColors = context.playerColors;
     final formColors = context.formColors;
-    final dialogColors = context.dialogColors;
-
     final bool isEditMode = widget.player != null;
 
     return LayoutBuilder(
@@ -99,18 +99,7 @@ class _AddPlayerDialogState extends State<AddPlayerDialog> {
         final mediaWidth = MediaQuery.of(context).size.width;
         final bool isTablet = ResponsiveUtils.isTablet(context);
 
-        final textTheme = Theme.of(context).textTheme;
         final double dialogWidth = isTablet ? 500.0 : mediaWidth * 0.9;
-
-        // 반응형 스타일 정의
-        final titleStyle = ResponsiveUtils.getResponsiveStyle(
-          context,
-          textTheme.headlineSmall,
-        )?.copyWith(fontWeight: FontWeight.bold, color: baseColors.textPrimary);
-        final buttonStyle = ResponsiveUtils.getResponsiveStyle(
-          context,
-          textTheme.titleMedium,
-        );
 
         final labelStyle = ResponsiveUtils.getResponsiveStyle(
           context,
@@ -124,64 +113,13 @@ class _AddPlayerDialogState extends State<AddPlayerDialog> {
             borderRadius: BorderRadius.circular(16),
           ),
           titlePadding: EdgeInsets.zero,
-          title: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: _isManager
-                    ? [
-                        dialogColors.dialogTitleManagerBgStart,
-                        dialogColors.dialogTitleManagerBgEnd,
-                      ]
-                    : [
-                        dialogColors.dialogTitleBgStart,
-                        dialogColors.dialogTitleBgEnd,
-                      ],
-              ),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(16),
-                topRight: Radius.circular(16),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '${_isGuest ? '게스트' : '회원'} ${isEditMode ? '수정' : '추가'}',
-                      style: titleStyle,
-                    ),
-                  ),
-                ),
-                // 기존 게스트를 수정할 때는 역할 변경 불가 (기존 동작 유지)
-                if (!(isEditMode && _isGuest))
-                  PlayerRoleToggles(
-                    showGuestToggle: !isEditMode,
-                    isGuest: _isGuest,
-                    isManager: _isManager,
-                    enabled: !_isLoaded,
-                    onGuestChanged: (value) {
-                      setState(() {
-                        _isGuest = value;
-                        if (value) _isManager = false;
-                      });
-                      FocusManager.instance.primaryFocus?.unfocus();
-                    },
-                    onManagerChanged: (value) {
-                      setState(() {
-                        _isManager = value;
-                      });
-                      FocusManager.instance.primaryFocus?.unfocus();
-                      _updateRate(_rate ?? 0); // Re-clamping on role switch
-                    },
-                  ),
-              ],
-            ),
+          title: AddPlayerDialogTitle(
+            isEditMode: isEditMode,
+            isGuest: _isGuest,
+            isManager: _isManager,
+            isLoaded: _isLoaded,
+            onGuestChanged: _onGuestChanged,
+            onManagerChanged: _onManagerChanged,
           ),
           content: SingleChildScrollView(
             child: SizedBox(
@@ -204,11 +142,7 @@ class _AddPlayerDialogState extends State<AddPlayerDialog> {
                       onPlayerSelected: _loadPlayerAllForms,
                       onNameSaved: (value) => _name = value,
                     ),
-                    Divider(
-                      height: isTablet ? 18 : 14,
-                      thickness: 0.6,
-                      color: formColors.filterDivider,
-                    ),
+                    const FormSectionDivider(),
                     PlayerSkillLevelField(
                       baseColors: baseColors,
                       playerColors: playerColors,
@@ -229,11 +163,7 @@ class _AddPlayerDialogState extends State<AddPlayerDialog> {
                       },
                       onRateSaved: (value) => _rate = value,
                     ),
-                    Divider(
-                      height: isTablet ? 18 : 14,
-                      thickness: 0.6,
-                      color: formColors.filterDivider,
-                    ),
+                    const FormSectionDivider(),
                     PlayerGenderField(
                       formColors: formColors,
                       isLoaded: _isLoaded,
@@ -246,11 +176,7 @@ class _AddPlayerDialogState extends State<AddPlayerDialog> {
                       },
                       onSaved: (value) => _selectedGender = value,
                     ),
-                    Divider(
-                      height: isTablet ? 18 : 14,
-                      thickness: 0.6,
-                      color: formColors.filterDivider,
-                    ),
+                    const FormSectionDivider(),
                     AdvancedSettingsSection(
                       children: [
                         PlayerGroupField(
@@ -265,11 +191,7 @@ class _AddPlayerDialogState extends State<AddPlayerDialog> {
                             });
                           },
                         ),
-                        Divider(
-                          height: isTablet ? 18 : 14,
-                          thickness: 0.6,
-                          color: formColors.filterDivider,
-                        ),
+                        const FormSectionDivider(),
                         PlayerDescriptionField(
                           baseColors: baseColors,
                           playerColors: playerColors,
@@ -281,11 +203,7 @@ class _AddPlayerDialogState extends State<AddPlayerDialog> {
                               _description = value?.trim() ?? '',
                         ),
                         if (isEditMode) ...[
-                          Divider(
-                            height: isTablet ? 18 : 14,
-                            thickness: 0.6,
-                            color: formColors.filterDivider,
-                          ),
+                          const FormSectionDivider(),
                           PlayerStatsRow(
                             baseColors: baseColors,
                             playerColors: playerColors,
@@ -312,37 +230,11 @@ class _AddPlayerDialogState extends State<AddPlayerDialog> {
             vertical: 12,
           ),
           actions: <Widget>[
-            TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: dialogColors.dialogButtonCancelText,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text('취소', style: buttonStyle),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _isManager
-                    ? dialogColors.dialogTitleManagerBgEnd
-                    : dialogColors.dialogButtonConfirmBg,
-                foregroundColor: _isManager
-                    ? (Theme.of(context).brightness == Brightness.dark
-                          ? playerColors.roleManager
-                          : Colors.brown[900])
-                    : dialogColors.dialogButtonConfirmText,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
-              ),
+            const AddPlayerCancelButton(),
+            AddPlayerSubmitButton(
+              isEditMode: isEditMode,
+              isManager: _isManager,
               onPressed: _submit,
-              child: Text(isEditMode ? '수정' : '추가', style: buttonStyle),
             ),
           ],
         );
@@ -419,6 +311,22 @@ class _AddPlayerDialogState extends State<AddPlayerDialog> {
         'player': _player,
       });
     }
+  }
+
+  void _onGuestChanged(bool value) {
+    setState(() {
+      _isGuest = value;
+      if (value) _isManager = false;
+    });
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
+  void _onManagerChanged(bool value) {
+    setState(() {
+      _isManager = value;
+    });
+    FocusManager.instance.primaryFocus?.unfocus();
+    _updateRate(_rate ?? 0); // Re-clamping on role switch
   }
 
   void _onSkillChanged(String? newValue) {

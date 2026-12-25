@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:hotswing/src/enums/player_feature.dart';
-import 'package:hotswing/src/screens/players/widgets/provider/players_view_model.dart';
+import 'package:hotswing/src/screens/players/view_models/players_view_model.dart';
 import 'package:hotswing/src/common/utils/ui/responsive_utils.dart';
 import 'package:hotswing/src/common/constants/skill_constants.dart';
 import 'package:hotswing/src/common/theme/app_colors.dart';

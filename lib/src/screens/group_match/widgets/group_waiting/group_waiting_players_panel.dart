@@ -1,20 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:hotswing/src/common/utils/ui/responsive_utils.dart';
-import 'package:hotswing/src/common/widgets/draggable/player_drop_zone.dart';
-import 'package:hotswing/src/models/ui/player_drag_data.dart';
-import 'package:hotswing/src/common/theme/app_colors.dart';
-import 'package:hotswing/src/models/players/player.dart';
-import 'package:hotswing/src/providers/players_provider.dart';
-import 'package:provider/provider.dart';
-import 'package:hotswing/src/enums/player_feature.dart';
-import 'package:hotswing/src/enums/widget_feature.dart';
 import 'package:hotswing/src/common/constants/player_constants.dart';
+import 'package:hotswing/src/common/theme/app_colors.dart';
+import 'package:hotswing/src/common/widgets/draggable/player_drop_callback.dart';
+import 'package:hotswing/src/common/widgets/waiting/panel/waiting_delete_overlay.dart';
+import 'package:hotswing/src/common/widgets/waiting/panel/waiting_panel_layout.dart';
+import 'package:hotswing/src/enums/widget_feature.dart';
+import 'package:hotswing/src/providers/players_provider.dart';
 import 'package:hotswing/src/repository/shared_preferences/shared_preferences.dart';
-import 'package:hotswing/src/common/widgets/waiting/waiting_panel_header.dart';
-import 'package:hotswing/src/common/widgets/waiting/waiting_panel_landscape_header.dart';
-import 'package:hotswing/src/screens/group_match/widgets/edit_group_name_dialog.dart';
-import 'package:hotswing/src/screens/group_match/widgets/group_waiting/group_waiting_tab_bar.dart';
+import 'package:hotswing/src/screens/group_match/widgets/edit_group_name/edit_group_name_dialog.dart';
+import 'package:hotswing/src/screens/group_match/widgets/group_waiting/group_waiting_tab_view.dart';
 import 'package:hotswing/src/screens/group_match/widgets/group_waiting/waiting_tab_item.dart';
+import 'package:provider/provider.dart';
 
 /// 단체전 화면에서 대기 중인 플레이어 목록 및 그룹별 탭을 표시하는 패널 위젯.
 class GroupWaitingPlayersPanel extends StatefulWidget {
@@ -22,16 +18,7 @@ class GroupWaitingPlayersPanel extends StatefulWidget {
   final bool showDeleteOverlay;
 
   /// 플레이어 드롭 시 호출되는 콜백.
-  final Function(
-    BuildContext context,
-    PlayerDragData data,
-    Player? targetPlayer,
-    dynamic targetSectionId,
-    String targetSectionKind,
-    int targetSectionIndex,
-    int targetSubIndex,
-  )
-  onPlayerDrop;
+  final PlayerDropCallback onPlayerDrop;
 
   /// [GroupWaitingPlayersPanel] 생성자.
   const GroupWaitingPlayersPanel({
@@ -52,7 +39,9 @@ class _GroupWaitingPlayersPanelState extends State<GroupWaitingPlayersPanel> {
   @override
   void initState() {
     super.initState();
-    SharedProvider().getString(PlayerConstants.waitingSortCriterionKey).then((val) {
+    SharedProvider().getString(PlayerConstants.waitingSortCriterionKey).then((
+      val,
+    ) {
       if (mounted) {
         setState(() {
           _sortCriterion = val == 'name'
@@ -69,9 +58,6 @@ class _GroupWaitingPlayersPanelState extends State<GroupWaitingPlayersPanel> {
       return const SizedBox.shrink();
     }
     final sortCriterion = _sortCriterion!;
-    final baseColors = context.baseColors;
-    final courtColors = context.courtColors;
-    final isTablet = ResponsiveUtils.isTablet(context);
     final playersProvider = context.watch<PlayersProvider>();
     final allUnassignedPlayers = playersProvider.getSortedUnassignedPlayers(
       criterion: sortCriterion,
@@ -104,285 +90,26 @@ class _GroupWaitingPlayersPanelState extends State<GroupWaitingPlayersPanel> {
           margin: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
           child: Center(
             child: FractionallySizedBox(
-              child: isLandscape
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: DefaultTabController(
-                            key: ValueKey(tabItems.length),
-                            length: tabItems.length,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    courtColors.waitingPanelBgStart,
-                                    courtColors.waitingPanelBgEnd,
-                                  ],
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withAlpha(8),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                                borderRadius: BorderRadius.circular(12.0),
-                              ),
-                              child: Column(
-                                children: [
-                                  GroupWaitingTabBar(
-                                    tabItems: tabItems,
-                                    allUnassignedPlayers: allUnassignedPlayers,
-                                    isTablet: isTablet,
-                                    onEditGroupName: (tabItem) =>
-                                        _showEditGroupNameDialog(context, tabItem),
-                                  ),
-                                  Expanded(
-                                    child: TabBarView(
-                                      children: List.generate(tabItems.length, (
-                                        index,
-                                      ) {
-                                        final tabItem = tabItems[index];
-                                        final tabPlayers = _filterPlayersByTab(
-                                          tabItem,
-                                          allUnassignedPlayers,
-                                          playersProvider,
-                                        );
-
-                                        if (tabPlayers.isEmpty) {
-                                          return Center(
-                                            child: Text(
-                                              '대기 중인 멤버가 없습니다.',
-                                              style: TextStyle(
-                                                color: baseColors.textSecondary,
-                                                fontSize: isTablet
-                                                    ? 16.0
-                                                    : 14.0,
-                                              ),
-                                            ),
-                                          );
-                                        }
-
-                                        return ListView.builder(
-                                          scrollDirection: Axis.horizontal,
-                                          itemCount: tabPlayers.length,
-                                          itemBuilder: (context, playerIndex) {
-                                            Player player =
-                                                tabPlayers[playerIndex];
-                                            final String playerSectionId =
-                                                'unassigned_group_${tabItem.label}_$playerIndex';
-
-                                            return SizedBox(
-                                              width: isTablet ? 200.0 : 160.0,
-                                              child: PlayerDropZone(
-                                                player: player,
-                                                sectionId: playerSectionId,
-                                                sectionKind: PlayerSectionKind
-                                                    .unassigned
-                                                    .value,
-                                                sectionIndex: -1,
-                                                subIndex: playerIndex,
-                                                onPlayerDropped:
-                                                    (
-                                                      data,
-                                                      droppedOnPlayer,
-                                                      targetId,
-                                                      sectionKind,
-                                                      targetSectionIdx,
-                                                      targetSubIdx,
-                                                    ) => widget.onPlayerDrop(
-                                                      context,
-                                                      data,
-                                                      droppedOnPlayer,
-                                                      targetId,
-                                                      sectionKind,
-                                                      targetSectionIdx,
-                                                      targetSubIdx,
-                                                    ),
-                                              ),
-                                            );
-                                          },
-                                        );
-                                      }),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8.0),
-                        WaitingPanelLandscapeHeader(
-                          isTablet: isTablet,
-                          count: allUnassignedPlayers.length,
-                          sortCriterion: sortCriterion,
-                          onSortSelected: _onSortSelected,
-                        ),
-                      ],
-                    )
-                  : Column(
-                      children: [
-                        WaitingPanelHeader(
-                          isTablet: isTablet,
-                          count: allUnassignedPlayers.length,
-                          sortCriterion: sortCriterion,
-                          onSortSelected: _onSortSelected,
-                        ),
-                        SizedBox(height: isTablet ? 8.0 : 4.0),
-                        Expanded(
-                          child: DefaultTabController(
-                            key: ValueKey(tabItems.length),
-                            length: tabItems.length,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    courtColors.waitingPanelBgStart,
-                                    courtColors.waitingPanelBgEnd,
-                                  ],
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withAlpha(8),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                                borderRadius: BorderRadius.circular(12.0),
-                              ),
-                              child: Column(
-                                children: [
-                                  GroupWaitingTabBar(
-                                    tabItems: tabItems,
-                                    allUnassignedPlayers: allUnassignedPlayers,
-                                    isTablet: isTablet,
-                                    onEditGroupName: (tabItem) =>
-                                        _showEditGroupNameDialog(context, tabItem),
-                                  ),
-                                  Expanded(
-                                    child: TabBarView(
-                                      children: List.generate(tabItems.length, (
-                                        index,
-                                      ) {
-                                        final tabItem = tabItems[index];
-                                        final tabPlayers = _filterPlayersByTab(
-                                          tabItem,
-                                          allUnassignedPlayers,
-                                          playersProvider,
-                                        );
-
-                                        if (tabPlayers.isEmpty) {
-                                          return Center(
-                                            child: Text(
-                                              '대기 중인 멤버가 없습니다.',
-                                              style: TextStyle(
-                                                color: baseColors.textSecondary,
-                                                fontSize: isTablet
-                                                    ? 16.0
-                                                    : 14.0,
-                                              ),
-                                            ),
-                                          );
-                                        }
-
-                                        return ListView.builder(
-                                          scrollDirection: Axis.vertical,
-                                          itemCount: tabPlayers.length,
-                                          itemBuilder: (context, playerIndex) {
-                                            Player player =
-                                                tabPlayers[playerIndex];
-                                            final String playerSectionId =
-                                                'unassigned_group_${tabItem.label}_$playerIndex';
-
-                                            return PlayerDropZone(
-                                              player: player,
-                                              sectionId: playerSectionId,
-                                              sectionKind: PlayerSectionKind
-                                                  .unassigned
-                                                  .value,
-                                              sectionIndex: -1,
-                                              subIndex: playerIndex,
-                                              onPlayerDropped:
-                                                  (
-                                                    data,
-                                                    droppedOnPlayer,
-                                                    targetId,
-                                                    sectionKind,
-                                                    targetSectionIdx,
-                                                    targetSubIdx,
-                                                  ) => widget.onPlayerDrop(
-                                                    context,
-                                                    data,
-                                                    droppedOnPlayer,
-                                                    targetId,
-                                                    sectionKind,
-                                                    targetSectionIdx,
-                                                    targetSubIdx,
-                                                  ),
-                                            );
-                                          },
-                                        );
-                                      }),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+              child: WaitingPanelLayout(
+                isLandscape: isLandscape,
+                count: allUnassignedPlayers.length,
+                sortCriterion: sortCriterion,
+                onSortSelected: _onSortSelected,
+                child: GroupWaitingTabView(
+                  tabItems: tabItems,
+                  allUnassignedPlayers: allUnassignedPlayers,
+                  isLandscape: isLandscape,
+                  onPlayerDrop: widget.onPlayerDrop,
+                  onEditGroupName: (tabItem) =>
+                      _showEditGroupNameDialog(context, tabItem),
+                ),
+              ),
             ),
           ),
         ),
         if (widget.showDeleteOverlay)
           Positioned.fill(
-            child: DragTarget<PlayerDragData>(
-              onWillAcceptWithDetails: (details) {
-                final data = details.data;
-                return data.sectionIndex != -1;
-              },
-              onAcceptWithDetails: (details) {
-                final data = details.data;
-                widget.onPlayerDrop(
-                  context,
-                  data,
-                  null,
-                  'unassigned_area_delete_overlay',
-                  'drop',
-                  -1,
-                  -1,
-                );
-              },
-              builder:
-                  (
-                    BuildContext context,
-                    List<PlayerDragData?> candidateData,
-                    List<dynamic> rejectedData,
-                  ) {
-                    final bool isHovering = candidateData.isNotEmpty;
-                    return Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 10.0),
-                      decoration: BoxDecoration(
-                        color: isHovering
-                            ? Colors.black.withAlpha(50)
-                            : Colors.black.withAlpha(25),
-                        borderRadius: BorderRadius.circular(12.0),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.delete,
-                        color: Colors.white,
-                        size: isTablet ? 50.0 : 30.0,
-                      ),
-                    );
-                  },
-            ),
+            child: WaitingDeleteOverlay(onPlayerDrop: widget.onPlayerDrop),
           ),
       ],
     );
@@ -394,29 +121,10 @@ class _GroupWaitingPlayersPanelState extends State<GroupWaitingPlayersPanel> {
         _sortCriterion = newValue;
       });
     }
-    SharedProvider().saveString(PlayerConstants.waitingSortCriterionKey, newValue.name);
-  }
-
-  List<Player> _filterPlayersByTab(
-    WaitingTabItem tabItem,
-    List<Player> players,
-    PlayersProvider provider,
-  ) {
-    switch (tabItem.type) {
-      case 'all':
-        return players;
-      case 'individual':
-        return players
-            .where((p) => provider.getGroupInfo(p.id) == null)
-            .toList();
-      case 'group':
-        return players.where((p) {
-          final info = provider.getGroupInfo(p.id);
-          return info != null && info.label == tabItem.groupLabel;
-        }).toList();
-      default:
-        return players;
-    }
+    SharedProvider().saveString(
+      PlayerConstants.waitingSortCriterionKey,
+      newValue.name,
+    );
   }
 
   void _showEditGroupNameDialog(BuildContext context, WaitingTabItem tabItem) {
@@ -443,4 +151,3 @@ class _GroupWaitingPlayersPanelState extends State<GroupWaitingPlayersPanel> {
     );
   }
 }
-

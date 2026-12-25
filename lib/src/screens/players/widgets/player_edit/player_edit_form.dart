@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:realm/realm.dart';
 import 'package:hotswing/src/models/players/player.dart';
 import 'package:hotswing/src/providers/players_provider.dart';
-import 'package:hotswing/src/screens/players/widgets/provider/players_view_model.dart';
+import 'package:hotswing/src/screens/players/view_models/players_view_model.dart';
 import 'package:hotswing/src/common/constants/skill_constants.dart';
 import 'package:hotswing/src/common/theme/app_colors.dart';
 import 'package:hotswing/src/common/forms/advanced_settings_section.dart';

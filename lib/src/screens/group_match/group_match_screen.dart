@@ -8,7 +8,7 @@ import 'package:hotswing/src/models/ui/player_drag_data.dart';
 import 'package:hotswing/src/enums/widget_feature.dart';
 import 'package:hotswing/src/models/players/player.dart';
 import 'package:hotswing/src/providers/players_provider.dart';
-import 'package:hotswing/src/screens/solo_match/widgets/court_view_selector.dart';
+import 'package:hotswing/src/common/widgets/courts/court_view_selector.dart';
 import 'package:hotswing/src/screens/group_match/widgets/group_waiting/group_waiting_players_panel.dart';
 import 'package:provider/provider.dart';
 import 'package:hotswing/src/common/theme/app_colors.dart';
@@ -154,9 +154,7 @@ class _GroupMatchScreenState extends State<GroupMatchScreen> {
                       if (widget.isFullScreen &&
                           widget.onExitFullScreen != null)
                         Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5.0,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 5.0),
                           child: CourtFullscreenControlBar(
                             isLandscape: false,
                             isTablet: isTablet,

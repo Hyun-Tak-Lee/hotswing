@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hotswing/src/common/utils/ui/responsive_utils.dart';
 import 'package:realm/realm.dart';
 import 'package:hotswing/src/common/theme/app_colors.dart';
+import 'package:hotswing/src/common/forms/selected_options_title.dart';
 
 /// 여러 옵션을 오버레이 드롭다운 형태로 복수 선택할 수 있는 폼 위젯.
 class MultiSelectForm extends StatefulWidget {
@@ -87,7 +88,7 @@ class _MultiSelectFormState extends State<MultiSelectForm> {
                 _isMenuOpen = !_isMenuOpen;
               });
             },
-            title: _SelectedOptionsTitle(
+            title: SelectedOptionsTitle(
               title: widget.title,
               selectedOptions: _selectedOptions,
               options: widget.options,
@@ -164,69 +165,5 @@ class _MultiSelectFormState extends State<MultiSelectForm> {
       });
     }
     widget.onSelectionChanged(_selectedOptions);
-  }
-}
-
-class _SelectedOptionsTitle extends StatelessWidget {
-  const _SelectedOptionsTitle({
-    required this.title,
-    required this.selectedOptions,
-    required this.options,
-    required this.optionsId,
-    required this.labelFontSize,
-    required this.chipFontSize,
-    required this.onDeleted,
-  });
-
-  final String title;
-  final List<ObjectId> selectedOptions;
-  final List<String> options;
-  final List<ObjectId> optionsId;
-  final double labelFontSize;
-  final double chipFontSize;
-  final ValueChanged<ObjectId> onDeleted;
-
-  @override
-  Widget build(BuildContext context) {
-    final baseColors = context.baseColors;
-    if (selectedOptions.isEmpty) {
-      return Text(
-        title,
-        style: TextStyle(
-          color: baseColors.textSecondary,
-          fontWeight: FontWeight.normal,
-          fontSize: labelFontSize,
-        ),
-      );
-    }
-
-    final sortedSelected = List<ObjectId>.from(selectedOptions)
-      ..sort((a, b) {
-        final indexA = optionsId.indexOf(a);
-        final indexB = optionsId.indexOf(b);
-        return indexA.compareTo(indexB);
-      });
-
-    final List<Widget> selectedChips = [];
-    for (final ObjectId selectedId in sortedSelected) {
-      final int index = optionsId.indexOf(selectedId);
-      if (index != -1) {
-        selectedChips.add(
-          Chip(
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 0.0),
-            labelPadding: const EdgeInsets.symmetric(horizontal: 2.0),
-            label: Text(
-              options[index],
-              style: TextStyle(fontSize: chipFontSize),
-            ),
-            onDeleted: () => onDeleted(selectedId),
-          ),
-        );
-      }
-    }
-
-    return Wrap(spacing: 4.0, runSpacing: 4.0, children: selectedChips);
   }
 }
