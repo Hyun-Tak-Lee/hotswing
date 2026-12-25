@@ -49,7 +49,7 @@ class PlayerDropZone extends StatelessWidget {
     final courtColors = context.courtColors;
     final playerColors = context.playerColors;
     final isLandscape =
-        MediaQuery.of(context).orientation == Orientation.landscape;
+        MediaQuery.orientationOf(context) == Orientation.landscape;
     final isTablet = ResponsiveUtils.isTablet(context);
     // 태블릿 화면에서 코트를 더 많이 볼 수 있도록 세로 길이 축소
     // 가로 모드일 때는 비율에 맞춰 크기가 계산되도록 높이를 null로 설정

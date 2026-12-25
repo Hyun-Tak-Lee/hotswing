@@ -90,7 +90,7 @@ class DraggablePlayerItem extends StatelessWidget {
               player: player,
               groupInfo: groupInfo,
               nameFontSize: metrics.nameFontSize,
-              maxWidth: MediaQuery.of(context).size.width * 0.7,
+              maxWidth: MediaQuery.sizeOf(context).width * 0.7,
             ),
             // 드래그 중에는 순수 UI만 표시 (탭 기능 없음)
             childWhenDragging: Opacity(opacity: 0.5, child: playerItemCard),

@@ -25,7 +25,7 @@ class MatchLayout extends StatelessWidget {
     final courtColors = context.courtColors;
     final isTablet = ResponsiveUtils.isTablet(context);
     final isLandscape =
-        MediaQuery.of(context).orientation == Orientation.landscape;
+        MediaQuery.orientationOf(context) == Orientation.landscape;
 
     return Container(
       padding: EdgeInsets.only(top: isTablet ? 8.0 : 4.0),

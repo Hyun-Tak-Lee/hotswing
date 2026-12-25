@@ -34,7 +34,7 @@ class StandbyCourtSectionsView extends StatelessWidget {
     final playersProvider = context.watch<PlayersProvider>();
     final sectionData = playersProvider.standbyPlayers;
     final isLandscape =
-        MediaQuery.of(context).orientation == Orientation.landscape;
+        MediaQuery.orientationOf(context) == Orientation.landscape;
 
     return LayoutBuilder(
       builder: (context, constraints) {

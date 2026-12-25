@@ -23,9 +23,9 @@ class WaitingPlayersPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isTablet = ResponsiveUtils.isTablet(context);
-    final screenSize = MediaQuery.of(context).size;
+    final screenSize = MediaQuery.sizeOf(context);
     final isLandscape =
-        MediaQuery.of(context).orientation == Orientation.landscape;
+        MediaQuery.orientationOf(context) == Orientation.landscape;
 
     return SortableWaitingPanel(
       showDeleteOverlay: showDeleteOverlay,

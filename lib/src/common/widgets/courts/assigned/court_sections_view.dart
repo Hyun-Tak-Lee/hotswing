@@ -34,7 +34,7 @@ class CourtSectionsView extends StatelessWidget {
     final playersProvider = context.watch<PlayersProvider>();
     final sectionData = playersProvider.assignedPlayers;
     final isLandscape =
-        MediaQuery.of(context).orientation == Orientation.landscape;
+        MediaQuery.orientationOf(context) == Orientation.landscape;
 
     return LayoutBuilder(
       builder: (context, constraints) {

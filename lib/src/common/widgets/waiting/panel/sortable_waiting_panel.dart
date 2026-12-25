@@ -75,7 +75,7 @@ class _SortableWaitingPanelState extends State<SortableWaitingPanel> {
             child: FractionallySizedBox(
               child: WaitingPanelLayout(
                 isLandscape:
-                    MediaQuery.of(context).orientation == Orientation.landscape,
+                    MediaQuery.orientationOf(context) == Orientation.landscape,
                 count: players.length,
                 sortCriterion: sortCriterion,
                 onSortSelected: _onSortSelected,

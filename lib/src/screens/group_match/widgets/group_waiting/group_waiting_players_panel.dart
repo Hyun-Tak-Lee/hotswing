@@ -33,9 +33,7 @@ class GroupWaitingPlayersPanel extends StatelessWidget {
       onPlayerDrop: onPlayerDrop,
       builder: (context, players) => GroupWaitingTabView(
         tabItems: _createTabItems(playersProvider, players),
-        allUnassignedPlayers: players,
-        isLandscape:
-            MediaQuery.of(context).orientation == Orientation.landscape,
+        isLandscape: MediaQuery.orientationOf(context) == Orientation.landscape,
         onPlayerDrop: onPlayerDrop,
         onEditGroupName: (tabItem) =>
             _showEditGroupNameDialog(context, tabItem),
@@ -43,34 +41,39 @@ class GroupWaitingPlayersPanel extends StatelessWidget {
     );
   }
 
-  /// 대기 중인 선수들의 그룹 라벨을 이름순으로 모아 탭을 만들고 마지막에 미할당 탭을 추가합니다.
+  /// 대기 선수를 한 번만 순회하여 이름순 그룹 탭과 마지막 미할당 탭으로 분류합니다.
   List<WaitingTabItem> _createTabItems(
     PlayersProvider playersProvider,
     List<Player> players,
   ) {
-    final groupLabels =
-        players
-            .map((p) => playersProvider.getGroupInfo(p.id)?.label)
-            .whereType<String>()
-            .toSet()
-            .toList()
-          ..sort();
+    final groupedPlayers = <String, List<Player>>{};
+    final ungroupedPlayers = <Player>[];
+    for (final player in players) {
+      final label = playersProvider.getGroupInfo(player.id)?.label;
+      if (label == null) {
+        ungroupedPlayers.add(player);
+      } else {
+        (groupedPlayers[label] ??= []).add(player);
+      }
+    }
 
     return [
-      ...groupLabels.map(
-        (g) => WaitingTabItem(label: g, type: 'group', groupLabel: g),
-      ),
-      WaitingTabItem(label: '미할당', type: 'individual'),
+      for (final label in groupedPlayers.keys.toList()..sort())
+        WaitingTabItem(
+          label: label,
+          isGroup: true,
+          players: groupedPlayers[label]!,
+        ),
+      WaitingTabItem(label: '미할당', isGroup: false, players: ungroupedPlayers),
     ];
   }
 
   void _showEditGroupNameDialog(BuildContext context, WaitingTabItem tabItem) {
     final playersProvider = context.read<PlayersProvider>();
-    final groupLabel = tabItem.groupLabel ?? tabItem.label;
 
     final matchingPlayers = playersProvider.players.values.where((p) {
       final info = playersProvider.getGroupInfo(p.id);
-      return info != null && info.label == groupLabel;
+      return info != null && info.label == tabItem.label;
     }).toList();
 
     if (matchingPlayers.isEmpty) return;
@@ -82,7 +85,7 @@ class GroupWaitingPlayersPanel extends StatelessWidget {
     EditGroupNameDialog.show(
       context: context,
       currentLabel: tabItem.label,
-      defaultLabel: tabItem.groupLabel ?? tabItem.label,
+      defaultLabel: tabItem.label,
       groupMembers: groupMembers,
       groupColor: groupInfo?.color ?? context.baseColors.primaryAccent,
     );

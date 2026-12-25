@@ -1,15 +1,20 @@
-/// 대기 패널의 탭(전체, 그룹, 개인) 항목 데이터 모델.
+import 'package:hotswing/src/models/players/player.dart';
+
+/// 교류전 대기 패널의 탭(그룹, 미할당) 항목 데이터 모델.
 class WaitingTabItem {
-  /// UI에 노출될 탭 라벨 (예: "전체", "그룹 A", "개인").
+  /// UI에 노출될 탭 라벨 (예: "그룹 A", "미할당").
   final String label;
 
-  /// 탭 유형 ('all', 'group', 'individual').
-  final String type;
+  /// 그룹 탭 여부. 그룹 탭만 이름을 수정할 수 있습니다.
+  final bool isGroup;
 
-  /// 그룹 유형일 때 필터링에 매핑할 실제 그룹 라벨 (예: "A").
-  final String? groupLabel;
+  /// 탭에 표시할 대기 선수 목록.
+  final List<Player> players;
 
   /// [WaitingTabItem] 생성자.
-  WaitingTabItem({required this.label, required this.type, this.groupLabel});
+  const WaitingTabItem({
+    required this.label,
+    required this.isGroup,
+    required this.players,
+  });
 }
-
